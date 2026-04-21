@@ -11,8 +11,13 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 import yaml
+from dotenv import load_dotenv, find_dotenv
 from pydantic import BaseModel, Field
 from pydantic_settings import BaseSettings
+
+
+# Load .env file from project root or current directory
+load_dotenv(find_dotenv(usecwd=True))
 
 
 # ============================================

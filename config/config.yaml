@@ -44,14 +44,19 @@ llm:
 # ============================================
 data_sources:
   # Default data source to use
-  default: local_experiments
+  default: mlflow_local
 
   # Available data sources
   sources:
+    # Local MLflow database
+    mlflow_local:
+      type: mlflow
+      tracking_uri: sqlite:///C:/Users/user/IdeaProjects/MLflowExperiment/mlflow.db
+
     # Local filesystem experiments
     local_experiments:
       type: filesystem
-      path: ./experiments
+      path: ${DEFAULT_DATA_SOURCE_PATH:./experiments}
       structure: auto  # auto-detect structure or specify explicitly
 
     # MLflow tracking server

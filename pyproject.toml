@@ -24,6 +24,8 @@ dependencies = [
     "pydantic-settings>=2.0.0",
     # HTTP
     "httpx>=0.26.0",
+    # Environment
+    "python-dotenv>=1.0.0",
 ]
 
 [project.optional-dependencies]
@@ -37,7 +39,8 @@ dev = [
 ]
 
 [project.scripts]
-experiment-analyst = "experiment_analyst.mcp_server:main"
+experiment-analyst = "experiment_analyst.cli:main"
+experiment-analyst-mcp = "experiment_analyst.mcp_server:main"
 
 [build-system]
 requires = ["hatchling"]
