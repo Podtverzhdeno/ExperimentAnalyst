@@ -1,0 +1,315 @@
+# ExperimentAnalyst Configuration Example
+# This file shows all available configuration options with detailed examples
+# Copy this to config.yaml and customize for your needs
+
+# ============================================
+# LLM Configuration
+# ============================================
+llm:
+  # Default provider to use
+  # Options: openrouter, openai, anthropic, ollama
+  default_provider: openrouter
+
+  providers:
+    # OpenRouter - Unified API for multiple models
+    # Pros: Access to many models, competitive pricing
+    # Get key at: https://openrouter.ai/keys
+    openrouter:
+      api_key: ${OPENROUTER_API_KEY}
+      base_url: https://openrouter.ai/api/v1
+      models:
+        light: google/gemini-flash-1.5        # ~$0.01 per 1M tokens
+        full: anthropic/claude-3.5-sonnet     # ~$3 per 1M tokens
+      # Alternative models:
+      # light: meta-llama/llama-3.1-8b-instruct
+      # full: openai/gpt-4o
+
+    # OpenAI - Direct OpenAI API
+    # Pros: Reliable, fast, good quality
+    # Get key at: https://platform.openai.com/api-keys
+    openai:
+      api_key: ${OPENAI_API_KEY}
+      base_url: https://api.openai.com/v1
+      models:
+        light: gpt-4o-mini                    # Fast and cheap
+        full: gpt-4o                          # Best quality
+      # Alternative:
+      # light: gpt-3.5-turbo
+      # full: gpt-4-turbo
+
+    # Anthropic - Direct Claude API
+    # Pros: Best reasoning, long context
+    # Get key at: https://console.anthropic.com/settings/keys
+    anthropic:
+      api_key: ${ANTHROPIC_API_KEY}
+      models:
+        light: claude-3-haiku-20240307        # Fast
+        full: claude-3-5-sonnet-20241022      # Best reasoning
+      # Alternative:
+      # full: claude-3-opus-20240229  # Most powerful
+
+    # Ollama - Local models (no API key needed)
+    # Pros: Free, private, offline
+    # Cons: Requires local GPU, slower
+    # Install: https://ollama.ai
+    ollama:
+      base_url: http://localhost:11434
+      models:
+        light: qwen2.5-coder:7b               # 7B model, fast
+        full: qwen2.5-coder:32b               # 32B model, better quality
+      # Alternative models:
+      # light: llama3.1:8b
+      # full: llama3.1:70b
+      # full: deepseek-coder:33b
+
+  # Assign model tiers to nodes
+  node_assignments:
+    comparator: light    # Simple comparison - use cheap model
+    explainer: full      # Complex analysis - use powerful model
+
+# ============================================
+# Data Sources Configuration
+# ============================================
+data_sources:
+  default: local_experiments
+
+  sources:
+    # Example 1: Local filesystem with auto-detection
+    local_experiments:
+      type: filesystem
+      path: ./experiments
+      structure: auto  # Let system figure out the structure
+
+    # Example 2: MLflow tracking server
+    mlflow_tracking:
+      type: mlflow
+      tracking_uri: ${MLFLOW_TRACKING_URI}
+      # Alternative URIs:
+      # tracking_uri: file:///absolute/path/to/mlruns
+      # tracking_uri: http://mlflow-server:5000
+      # tracking_uri: https://mlflow.example.com
+
+    # Example 3: Explicit filesystem structure
+    # custom_experiments:
+    #   type: filesystem
+    #   path: /path/to/experiments
+    #   structure:
+    #     type: folder_based  # Versions in separate folders
+    #     version_pattern: "v{number}"
+    #     metrics_file: "metrics.json"
+    #     params_file: "config.json"
+    #     schema:
+    #       metrics: "."  # Metrics at root of JSON
+    #       params: "."
+
+    # Example 4: CSV-based results
+    # csv_experiments:
+    #   type: filesystem
+    #   path: ./results
+    #   structure:
+    #     type: csv
+    #     file: "all_results.csv"
+    #     schema:
+    #       version_column: "version"
+    #       metric_columns: ["accuracy", "loss", "f1"]
+    #       param_columns: ["lr", "batch_size", "epochs"]
+
+    # Example 5: Single JSON file with all experiments
+    # json_experiments:
+    #   type: filesystem
+    #   path: ./results
+    #   structure:
+    #     type: single_file
+    #     file: "experiments.json"
+    #     schema:
+    #       experiments_list: "experiments"
+    #       version_field: "version"
+    #       metrics_field: "metrics"
+    #       params_field: "params"
+
+# ============================================
+# Auto-Discovery Configuration
+# ============================================
+auto_discovery:
+  enabled: true
+
+  # How deep to scan (1 = only immediate subdirs)
+  scan_depth: 3
+
+  # Glob patterns for metric files
+  metric_files:
+    - "**/metrics.json"
+    - "**/results.json"
+    - "**/eval_results.json"
+    - "**/test_results.json"
+    - "**/metrics.yaml"
+    - "**/metrics.yml"
+    - "**/metrics.csv"
+    - "**/evaluation.json"
+
+  # Glob patterns for parameter files
+  param_files:
+    - "**/params.json"
+    - "**/config.yaml"
+    - "**/config.yml"
+    - "**/config.json"
+    - "**/hparams.json"
+    - "**/hyperparameters.yaml"
+    - "**/settings.json"
+
+  # Version identification patterns
+  version_patterns:
+    - "v{major}.{minor}.{patch}"   # v1.2.3, v2.0.1
+    - "v{major}.{minor}"            # v1.2, v2.0
+    - "v{number}"                   # v1, v2, v3
+    - "version_{number}"            # version_1, version_2
+    - "run_{timestamp}"             # run_20260420, run_20260421
+    - "run_{id}"                    # run_abc123, run_def456
+    - "{name}_{date}"               # model_2026-04-20
+    - "experiment_{id}"             # experiment_abc123
+
+  # Confidence threshold (0.0 - 1.0)
+  # If auto-detection confidence < threshold, ask user
+  confidence_threshold: 0.8
+
+  # Use LLM for structure inference if confidence is low
+  use_llm_inference: true
+
+# ============================================
+# Human-in-the-Loop Configuration
+# ============================================
+human_review:
+  # Mode options:
+  # - auto_approve: Never ask, always proceed (fast)
+  # - review_on_threshold: Ask only when uncertain (recommended)
+  # - always_review: Always ask before final analysis (safe)
+  mode: review_on_threshold
+
+  thresholds:
+    # Ask if metric difference is less than this percent
+    # Example: v1=0.95, v2=0.951 → diff=0.1% < 1% → ask user
+    metric_difference_percent: 1.0
+
+    # Ask if metrics are conflicting
+    # Example: accuracy up, f1 down → ask which matters more
+    conflicting_metrics: true
+
+    # Ask if auto-detection confidence is low
+    low_confidence: 0.7
+
+    # Ask if comparing more than N versions
+    # many_versions: 5
+
+  # Auto-approve after timeout (seconds)
+  # null = wait forever
+  timeout_seconds: 300
+
+  # Where to send review requests
+  notifications:
+    enabled: true
+    channels:
+      - terminal  # Show in terminal (always enabled)
+      # - slack   # Slack webhook (requires slack_webhook_url)
+      # - email   # Email (requires smtp config)
+
+  # Slack configuration (if using Slack notifications)
+  # slack:
+  #   webhook_url: ${SLACK_WEBHOOK_URL}
+  #   channel: "#ml-experiments"
+
+  # Email configuration (if using email notifications)
+  # email:
+  #   smtp_host: smtp.gmail.com
+  #   smtp_port: 587
+  #   from_email: ${EMAIL_FROM}
+  #   to_email: ${EMAIL_TO}
+  #   password: ${EMAIL_PASSWORD}
+
+# ============================================
+# MCP Server Configuration
+# ============================================
+mcp:
+  name: experiment-analyst
+  version: 0.1.0
+
+  # Enable/disable MCP features
+  features:
+    tools: true      # Expose tools (compare_versions, find_best, etc.)
+    resources: true  # Expose resources (experiments://, versions://)
+    prompts: true    # Expose prompt templates
+
+  # Server settings
+  server:
+    host: localhost
+    port: 3000
+
+# ============================================
+# Logging Configuration
+# ============================================
+logging:
+  # Log level: DEBUG, INFO, WARNING, ERROR, CRITICAL
+  level: ${LOG_LEVEL:INFO}
+
+  # Log format
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+
+  # Log to file
+  file:
+    enabled: false
+    path: ./logs/experiment_analyst.log
+    max_bytes: 10485760  # 10MB
+    backup_count: 5
+
+  # Log to console
+  console:
+    enabled: true
+    colorize: true
+
+# ============================================
+# Cache Configuration
+# ============================================
+cache:
+  enabled: true
+
+  # Where to store cache
+  directory: .experiment_analyst
+
+  # Cache TTL (time to live) in seconds
+  # null = never expire
+  ttl: 3600  # 1 hour
+
+  # Max cache size (MB)
+  max_size_mb: 100
+
+  # Clear cache on startup
+  clear_on_startup: false
+
+# ============================================
+# Performance Configuration
+# ============================================
+performance:
+  # Max concurrent LLM requests
+  max_concurrent_requests: 3
+
+  # Request timeout (seconds)
+  request_timeout: 60
+
+  # Retry failed requests
+  retry:
+    enabled: true
+    max_attempts: 3
+    backoff_factor: 2  # 1s, 2s, 4s
+
+# ============================================
+# Advanced Configuration
+# ============================================
+advanced:
+  # Enable experimental features
+  experimental_features: false
+
+  # Debug mode (verbose logging, save intermediate results)
+  debug_mode: false
+
+  # Save intermediate results for debugging
+  save_intermediate_results: false
+  intermediate_results_path: ./debug
